@@ -19,4 +19,6 @@ Al entrar, cada uno elige su nombre o crea uno nuevo, sin contraseña. El progre
 
 ## Archivos
 
-Es un sitio estático sin dependencias: `index.html` carga `core.js` (motor y corrección), los bancos `bank-*.js` y `app.js` (interfaz).
+Es un sitio estático sin dependencias: `index.html` carga `core.js` (motor y corrección), `equiv.js` (respuestas equivalentes al corregir), los bancos `bank-*.js` y `app.js` (interfaz).
+
+Al corregir se aceptan las formas equivalentes de una respuesta (TTL = time to live, source address = source ip address, plural/singular, masculino/femenino, guiones y espacios). Los grupos están en `equiv.js`.

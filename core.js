@@ -158,11 +158,11 @@ function gradeFill(inst) {
   inst.blanks.forEach(b => { const g = b.group ?? ('#' + b.i); (groups[g] ||= []).push(b); });
   for (const g in groups) {
     const bl = groups[g];
-    const pool = bl.map(b => ({ alts: b.alts.map(U.fold), canon: b.alts[0], used: false }));
+    const pool = bl.map(b => ({ alts: b.alts.map(ansKey), canon: b.alts[0], used: false }));
     bl.forEach(b => {
       const a = inst.ans[b.i];
       if (a == null || a === '') { res[b.i].empty = true; return; }
-      const hit = pool.find(p => !p.used && p.alts.includes(U.fold(a)));
+      const hit = pool.find(p => !p.used && p.alts.includes(ansKey(a)));
       if (hit) { hit.used = true; res[b.i].ok = true; res[b.i].correct = hit.canon; }
     });
     const left = pool.filter(p => !p.used);
@@ -212,8 +212,8 @@ function checkField(f, v) {
     return { ok: f.ans === '' ? got === '' && /ningun|^\s*[-—–]\s*$/i.test(v) : got === f.ans };
   }
   if (k === 'v6short') return { ok: U.loose(v) === U.loose(f.ans) };
-  const alts = [f.ans].concat(f.alts || []).map(U.loose);
-  return { ok: alts.includes(U.loose(v)) };
+  const alts = [f.ans].concat(f.alts || []);
+  return { ok: alts.map(U.loose).includes(U.loose(v)) || alts.map(ansKey).includes(ansKey(v)) };
 }
 function gradeCalc(inst) {
   const det = inst.fields.map(f => checkField(f, inst.ans[f.key]));
