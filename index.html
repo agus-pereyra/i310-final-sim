@@ -79,7 +79,7 @@ abbr.imp{color:var(--bad);text-decoration:none;font-weight:700;cursor:help}
 .pinfo b{color:#fff}.pinfo .pi-n{color:#9fe8b8}
 
 .ctl{display:grid;gap:16px;padding-block:22px 8px}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
 .mode{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card)}
 .mode input{margin-top:5px;accent-color:var(--ink);width:18px;height:18px;flex:none}
 .mode b{display:block;font-family:var(--disp);font-size:18px;letter-spacing:-.01em}
@@ -338,6 +338,7 @@ td .sel,.frow .sel,.dg .sel{width:auto}
       <label class="mode"><input type="radio" name="mode" id="mode-free" value="free" checked><div><b>Práctica por temas</b><span>Entre 5 y 10 ejercicios de los puertos encendidos, priorizando los que menos viste.</span></div></label>
       <label class="mode"><input type="radio" name="mode" id="mode-exam" value="exam"><div><b>Simulacro de final</b><span>Como el Examen Final Muestra: por unidad, textos, tablas y diagramas para completar con una sola ayuda memoria; ejercicios de IP/ICMP y sockets; puntajes oficiales y 150 minutos.</span></div></label>
       <label class="mode"><input type="radio" name="mode" id="mode-review" value="review"><div><b>Repaso de errores</b><span>Vuelven los ejercicios que la última vez quedaron por debajo del 60%.</span></div></label>
+      <label class="mode"><input type="radio" name="mode" id="mode-examrev" value="examrev"><div><b>Simulacro de repaso</b><span>El formato del simulacro de final, pero sólo con los incisos que no aprobaste la última vez.</span></div></label>
     </div>
     <div class="selrow"><span>Encender:</span><button class="chipbtn" id="selFinal" type="button">Temas del final</button><button class="chipbtn" id="selAll" type="button">Todos, con QoS y VoIP</button><button class="chipbtn" id="selNone" type="button">Ninguno</button><button class="chipbtn tog" id="onlyFinal" type="button" aria-pressed="false">Sólo EJERCICIO-FINAL</button></div>
     <div class="startbar"><p id="startInfo"></p><button class="btn big" id="startBtn" type="button">Armar práctica</button></div>
@@ -359,6 +360,7 @@ td .sel,.frow .sel,.dg .sel{width:auto}
 <script src="bank-ej.js"></script>
 <script src="bank-fin.js"></script>
 <script src="bank-final.js"></script>
+<script src="bank-var.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

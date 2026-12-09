@@ -14,13 +14,13 @@ function useProfile(name) {
 }
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } } };
 const UNITS = [
-  { u: 1, name: 'IPv4, NAT, IPv6', pts: 2, sect: [['fx-ip-fin'], ['fx-ip-hdr'], ['fx-ip-addr', 'fx-ip-subnet', 'fx-ip-clases'], ['fx-ip-dabr', 'fx-ip-frag'], ['fx-v6-why', 'fx-v6-hdr']] },
-  { u: 2, name: 'ARP, ICMP', pts: 0.5, sect: [['fx-arp'], ['fx-icmp']] },
-  { u: 3, name: 'Routing Protocols', pts: 0.5, sect: [['fx-rp-tabla'], ['fx-rp-tx']] },
-  { u: 4, name: 'LAN Ethernet, Switching, WiFi', pts: 1.5, sect: [['fx-eth'], ['fx-sw'], ['fx-wf-dg', 'fx-wf-tx']] },
-  { u: 5, name: 'STP, VLANs', pts: 1, sect: [['fx-stp'], ['fx-vlan']] },
-  { u: 6, name: 'Dispositivos de Internetworking', pts: 0.5, sect: [['fx-dv-tabla'], ['fx-dv-tx']] },
-  { u: 7, name: 'Seguridad', pts: 1, sect: [['cr-env-dg'], ['cr-fd-dg'], ['fx-dg-privs', 'fx-dg-priva', 'fx-dg-auth', 'fx-cr-conc', 'fx-cr-func', 'fx-cr-tls']] },
+  { u: 1, name: 'IPv4, NAT, IPv6', pts: 2, sect: [['fx-ip-fin', 'fx-ip-fin2', 'fx-ip-fin3'], ['fx-ip-hdr', 'fx-ip-hdr2', 'fx-ip-hdr3'], ['fx-ip-addr', 'fx-ip-addr2', 'fx-ip-subnet', 'fx-ip-clases', 'fx-ip-calc'], ['fx-ip-dabr', 'fx-ip-fwd', 'fx-ip-lpm', 'fx-ip-frag', 'fx-ip-fragcalc'], ['fx-v6-why', 'fx-v6-hdr', 'fx-v6-addr', 'fx-v6-nat']] },
+  { u: 2, name: 'ARP, ICMP', pts: 0.5, sect: [['fx-arp', 'fx-arp2', 'fx-arp3'], ['fx-icmp', 'fx-icmp2', 'fx-icmp3']] },
+  { u: 3, name: 'Routing Protocols', pts: 0.5, sect: [['fx-rp-tabla', 'fx-rp-tabla2'], ['fx-rp-tx', 'fx-rp-rip', 'fx-rp-ospf', 'fx-rp-bgp']] },
+  { u: 4, name: 'LAN Ethernet, Switching, WiFi', pts: 1.5, sect: [['fx-eth', 'fx-eth2', 'fx-eth3'], ['fx-sw', 'fx-sw2', 'fx-sw-sim'], ['fx-wf-dg', 'fx-wf-dg2', 'fx-wf-dg3', 'fx-wf-tx', 'fx-wf-tx2']] },
+  { u: 5, name: 'STP, VLANs', pts: 1, sect: [['fx-stp', 'fx-stp2', 'fx-stp-sim'], ['fx-vlan', 'fx-vlan2', 'fx-vlan3']] },
+  { u: 6, name: 'Dispositivos de Internetworking', pts: 0.5, sect: [['fx-dv-tabla', 'fx-dv-tabla2'], ['fx-dv-tx', 'fx-dv-tx2', 'fx-dv-casos']] },
+  { u: 7, name: 'Seguridad', pts: 1, sect: [['cr-env-dg', 'cr-env-tx', 'fx-env-q'], ['cr-fd-dg', 'cr-fd-tx', 'fx-fd-q'], ['fx-dg-privs', 'fx-dg-priva', 'fx-dg-auth', 'fx-sf-dg', 'fx-cr-conc', 'fx-cr-func', 'fx-cr-tls', 'fx-cr-tabla', 'ns-fw', 'ns-dmz', 'ns-vpn']] },
   { u: 8, name: 'Ejercicio de IP, ARP, ICMP', pts: 1, ex: ['ej-ft-big'] },
   { u: 9, name: 'Ejercicio basado en el TP D', pts: 1, ex: ['ej-sock-big'] }
 ];
@@ -32,6 +32,7 @@ const FINAL_BADGE = '<span class="fbadge" title="Consigna con el formato de los 
 
 const topicById = id => TOPICS.find(t => t.id === id);
 const unitOf = u => UNITS.find(x => x.u === u);
+const examLike = () => S.mode === 'exam' || S.mode === 'examrev';
 const stats = () => LS.get(K.stats, {});
 function mastery(tid) {
   const st = stats(); const its = BANK.filter(b => b.topic === tid);
@@ -56,7 +57,7 @@ function renderPlate() {
   }).join('');
   document.querySelectorAll('.port').forEach(b => {
     b.addEventListener('click', () => {
-      if (S.mode === 'exam') return;
+      if (examLike()) return;
       const id = b.dataset.t; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
       LS.set(K.sel, [...S.sel]); syncPlate(); updateStart(); showPort(id);
     });
@@ -77,11 +78,11 @@ function portHTML(t) {
 function syncPlate() {
   document.querySelectorAll('.port').forEach(b => {
     const t = topicById(b.dataset.t);
-    const on = S.mode === 'exam' ? t.unit > 0 : S.sel.has(t.id);
+    const on = examLike() ? t.unit > 0 : S.sel.has(t.id);
     b.setAttribute('aria-pressed', String(on));
-    b.classList.toggle('dim', S.mode === 'exam' && t.unit === 0);
+    b.classList.toggle('dim', examLike() && t.unit === 0);
   });
-  $('#plate').classList.toggle('locked', S.mode === 'exam');
+  $('#plate').classList.toggle('locked', examLike());
 }
 function showPort(id) {
   const t = topicById(id); const m = mastery(id); const its = BANK.filter(b => b.topic === id);
@@ -94,9 +95,20 @@ function reviewPool() {
   const st = stats(); const ids = S.sel.size ? S.sel : new Set(TOPICS.map(t => t.id));
   return BANK.filter(b => ids.has(b.topic) && st[b.id] && st[b.id].last < 0.6);
 }
+// incisos del simulacro cuya consigna (alguna de sus variantes) quedó por debajo de 60% la última vez
+function examReviewPlan() {
+  const st = stats(), bad = id => st[id] && st[id].last < 0.6;
+  return UNITS.map(u => ({ u, slots: u.sect ? u.sect.map(ids => ids.filter(bad)).filter(a => a.length) : u.ex.filter(bad) })).filter(x => x.slots.length);
+}
 function updateStart() {
   const info = $('#startInfo'), btn = $('#startBtn');
   const hist = LS.get(K.hist, []);
+  if (S.mode === 'examrev') {
+    const plan = examReviewPlan(), n = plan.reduce((a, x) => a + (x.u.sect ? x.slots.length : 1), 0);
+    btn.disabled = !plan.length; btn.textContent = 'Empezar simulacro de repaso';
+    info.innerHTML = plan.length ? `Con el formato del simulacro, sólo los incisos en los que la última vez sacaste menos de 60%: <b>${n}</b> ${n === 1 ? 'inciso' : 'incisos'} de ${plan.length === 1 ? 'la unidad' : 'las unidades'} ${plan.map(x => x.u.u).join(', ')}. Cada inciso vuelve con alguna de las consignas que fallaste (las de datos aleatorios, con valores nuevos) y cada unidad con su ayuda memoria común. Cuando un inciso supera el 60%, sale del repaso.` : 'No tenés incisos del simulacro pendientes de repaso. Los que respondas con menos de 60% en un simulacro (o en la práctica de consignas EJERCICIO-FINAL) aparecen acá.';
+    return;
+  }
   if (S.mode === 'exam') {
     info.innerHTML = `Las 9 unidades con la estructura y la grilla del Examen Final Muestra: en las unidades 1 a 7, varios textos, tablas y diagramas para completar con una sola ayuda memoria por unidad; en la 8 y la 9, los ejercicios de IP/ICMP y de sockets. Duración real: ${EXAM_MIN} minutos.${hist.length ? ` Tus últimos simulacros: ${hist.slice(-5).map(h => `<b>${h.nota.toFixed(1).replace('.', ',')}</b>`).join(', ')}.` : ''}`;
     btn.disabled = false; btn.textContent = 'Empezar simulacro'; return;
@@ -132,22 +144,24 @@ function finishFree(items) {
   return insts;
 }
 function buildReview() { return finishFree(U.shuffle(reviewPool()).slice(0, 10)); }
-function buildExam() {
+function buildExam(plan) {
   const pick = ids => instantiate(weightedPick(BANK.filter(b => ids.includes(b.id))));
-  return UNITS.map(u => {
+  return (plan || UNITS.map(u => ({ u, slots: u.sect || u.ex }))).map(({ u, slots }) => {
     let inst;
     if (u.sect) {
-      const parts = u.sect.map(pick);
+      const parts = slots.map(pick);
       parts.forEach((p, k) => { p.label = 'abcdefgh'[k]; });
       inst = makeSection(u.u, u.name, parts);
-    } else inst = pick(u.ex);
-    inst.pts = u.pts; inst.unit = u.u; inst.label = String(u.u);
+      // en el repaso una unidad puede venir con menos incisos: vale la parte proporcional de sus puntos
+      inst.pts = Math.round(u.pts * slots.length / u.sect.length * 100) / 100;
+    } else { inst = pick(slots); inst.pts = u.pts; }
+    inst.unit = u.u; inst.label = String(u.u);
     return inst;
   });
 }
 
 function start(reuse) {
-  if (!reuse) S.insts = S.mode === 'exam' ? buildExam() : S.mode === 'review' ? buildReview() : buildFree([...S.sel]);
+  if (!reuse) S.insts = S.mode === 'exam' ? buildExam() : S.mode === 'examrev' ? buildExam(examReviewPlan()) : S.mode === 'review' ? buildReview() : buildFree([...S.sel]);
   else S.insts.forEach(resetAnswers);
   if (!S.insts.length) return;
   S.submitted = false; clearHeld();
@@ -178,11 +192,11 @@ function exHeader(inst, right) {
 
 function renderQuiz() {
   const tot = S.insts.reduce((a, i) => a + i.pts, 0);
-  const title = S.mode === 'exam' ? 'Simulacro de final' : S.mode === 'review' ? 'Repaso de errores' : 'Práctica por temas';
-  $('#quiz').innerHTML = `<div class="qbar"><div class="qb-l"><b>${title}</b><span class="qb-m">${S.insts.length} ejercicios, ${U.num(tot)} pts${S.mode === 'exam' ? ' + 1 global' : ''}</span></div>
+  const title = S.mode === 'exam' ? 'Simulacro de final' : S.mode === 'examrev' ? 'Simulacro de repaso' : S.mode === 'review' ? 'Repaso de errores' : 'Práctica por temas';
+  $('#quiz').innerHTML = `<div class="qbar"><div class="qb-l"><b>${title}</b><span class="qb-m">${S.insts.length} ${examLike() ? (S.insts.length === 1 ? 'unidad' : 'unidades') : 'ejercicios'}, ${U.num(tot)} pts${S.mode === 'exam' ? ' + 1 global' : ''}</span></div>
     <div class="qb-leds" id="qleds">${S.insts.map(i => `<a href="#ex-${i.uid}" class="ql" id="ql-${i.uid}" title="Ejercicio ${U.esc(i.label)}">${U.esc(i.label)}</a>`).join('')}</div>
     <div class="qb-r"><span class="clock"><span id="clock">00:00</span>${S.mode === 'exam' ? `<small> / ${EXAM_MIN}:00</small>` : ''}</span><button class="btn ghost" id="quitBtn" type="button">Salir</button></div></div>
-    ${S.mode === 'exam' ? `<div class="cover"><p>Las preguntas con <abbr class="imp">*</abbr> son <b>imperativas</b>: si no se aprueban, se recupera la unidad. Respondé todo, aunque sea en forma incompleta. Como en el final, al terminar cada unidad está la ayuda memoria con las palabras de toda la unidad: algunas se repiten y muchas sobran.</p></div>` : ''}
+    ${examLike() ? `<div class="cover"><p>${S.mode === 'examrev' ? 'Repaso con el formato del final: sólo los incisos que no aprobaste la última vez. ' : ''}Las preguntas con <abbr class="imp">*</abbr> son <b>imperativas</b>: si no se aprueban, se recupera la unidad. Respondé todo, aunque sea en forma incompleta. Como en el final, al terminar cada unidad está la ayuda memoria con las palabras de toda la unidad: algunas se repiten y muchas sobran.</p></div>` : ''}
     <div id="exList"></div>
     <div id="submitZone" class="submit"><button class="btn big" id="submitBtn" type="button">Entregar y corregir</button></div>`;
   const list = $('#exList');
@@ -404,19 +418,16 @@ function renderResults() {
   const impFail = S.insts.filter(impFails);
   if (S.mode === 'exam') { const h = LS.get(K.hist, []); h.push({ nota: Math.round(nota * 10) / 10, d: Date.now() }); LS.set(K.hist, h.slice(-20)); }
   let rows;
-  if (S.mode === 'exam') rows = UNITS.map(u => {
-    const is = S.insts.filter(i => i.unit === u.u); const g = is.reduce((a, i) => a + i.got, 0);
-    return { lab: `${u.u}. ${u.name}`, href: is[0].uid, got: g, pts: u.pts, imp: is.some(impFails) };
-  });
+  if (examLike()) rows = S.insts.map(i => ({ lab: `${i.unit}. ${unitOf(i.unit).name}`, href: i.uid, got: i.got, pts: i.pts, imp: impFails(i) }));
   else rows = S.insts.map(i => ({ lab: `${i.label}. ${i.title}`, href: i.uid, got: i.got, pts: i.pts }));
   const el = document.createElement('section'); el.className = 'res'; el.id = 'results';
   el.innerHTML = `<div class="res-top"><div class="nota-w"><div class="nota ${pass ? 'pass' : 'fail'}">${(Math.round(nota * 10) / 10).toFixed(1).replace('.', ',')}</div><div><div class="verdict ${pass ? 'pass' : 'fail'}">${pass ? 'Aprobado' : 'Desaprobado'}</div><p class="fine">${U.pts(got)} de ${U.pts(tot)} puntos en ${Math.floor(secs / 60)} min ${secs % 60} s${S.mode === 'exam' && secs > EXAM_MIN * 60 ? ' (te pasaste de los 150 minutos)' : ''}. Se aprueba con 4.</p></div></div>
     ${impFail.length ? `<div class="warn"><b>Imperativa no aprobada.</b> En el final, no aprobar una pregunta con * obliga a recuperar la unidad.${impFail.map(i => ` ${i.unit ? 'Unidad ' + i.unit + ': ' : ''}${leaves(i).filter(p => p.imp && p.res.frac < 0.6).map(p => U.esc(p.title)).join(', ')}.`).join('')}</div>` : ''}</div>
     <div class="grid">${rows.map(r => { const f = r.pts ? r.got / r.pts : 0; return `<a class="gr ${lvl(f)}" href="#ex-${r.href}"><span class="gl">${U.esc(r.lab)}${r.imp ? ' <abbr class="imp">*</abbr>' : ''}</span><span class="gbar"><i style="width:${Math.round(f * 100)}%"></i></span><span class="gv">${U.pts(r.got)} / ${U.pts(r.pts)}</span></a>`; }).join('')}
     ${S.mode === 'exam' ? `<div class="gr na"><span class="gl">Global (concepto)</span><span class="gbar"></span><span class="gv">— / 1.00</span></div>` : ''}</div>
-    ${S.mode === 'exam' ? '<p class="fine">La nota se calcula sobre los 9 puntos de las unidades. El punto Global lo asigna el profesor en el examen real.</p>' : ''}
-    <div class="actions"><button class="btn" type="button" id="againBtn">${S.mode === 'exam' ? 'Otro simulacro' : 'Nueva práctica'}</button><button class="btn ghost" type="button" id="retryBtn">Reintentar el mismo</button><button class="btn ghost" type="button" id="setupBtn">Volver al panel</button></div>`;
-  el.querySelector('#againBtn').onclick = () => start(false);
+    ${S.mode === 'exam' ? '<p class="fine">La nota se calcula sobre los 9 puntos de las unidades. El punto Global lo asigna el profesor en el examen real.</p>' : S.mode === 'examrev' ? `<p class="fine">La nota se calcula sobre los puntos de los incisos repasados. ${examReviewPlan().length ? 'Los que siguen por debajo de 60% vuelven en el próximo repaso.' : 'Ya no te quedan incisos del simulacro para repasar.'}</p>` : ''}
+    <div class="actions"><button class="btn" type="button" id="againBtn">${S.mode === 'exam' ? 'Otro simulacro' : S.mode === 'examrev' ? 'Repasar lo que falta' : 'Nueva práctica'}</button><button class="btn ghost" type="button" id="retryBtn">Reintentar el mismo</button><button class="btn ghost" type="button" id="setupBtn">Volver al panel</button></div>`;
+  el.querySelector('#againBtn').onclick = () => S.mode === 'examrev' && !examReviewPlan().length ? backToSetup() : start(false);
   el.querySelector('#retryBtn').onclick = () => start(true);
   el.querySelector('#setupBtn').onclick = backToSetup;
   return el;
@@ -519,7 +530,7 @@ function enter(name) {
   const saved = LS.get(K.sel, null);
   if (Array.isArray(saved)) saved.forEach(t => { if (topicById(t)) S.sel.add(t); });
   if (!S.sel.size) TOPICS.forEach(t => { if (t.unit > 0) S.sel.add(t.id); });
-  const m = LS.get(K.mode, 'free'); if (['free', 'exam', 'review'].includes(m)) S.mode = m;
+  const m = LS.get(K.mode, 'free'); if (['free', 'exam', 'review', 'examrev'].includes(m)) S.mode = m;
   document.querySelectorAll('input[name=mode]').forEach(r => {
     r.checked = r.value === S.mode;
     r.onchange = () => { S.mode = r.value; LS.set(K.mode, S.mode); syncPlate(); updateStart(); };
