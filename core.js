@@ -6,6 +6,8 @@ const U = {
   esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
   norm(s) { return String(s ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); },
   loose(s) { return U.norm(s).replace(/\s+/g, '').replace(/\.$/, ''); },
+  // para lo que se escribe a mano: sin tildes y con cualquier apóstrofo (don´t = don't)
+  fold(s) { return U.norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[´’`]/g, "'"); },
   num(x, d = 2) { return Number(x).toLocaleString('es-AR', { maximumFractionDigits: d }); },
   pts(x) { return (Math.round(x * 100) / 100).toFixed(2); },
   cmp(a, b) { return String(a).localeCompare(String(b), 'es', { sensitivity: 'base', numeric: true }); },
@@ -156,11 +158,11 @@ function gradeFill(inst) {
   inst.blanks.forEach(b => { const g = b.group ?? ('#' + b.i); (groups[g] ||= []).push(b); });
   for (const g in groups) {
     const bl = groups[g];
-    const pool = bl.map(b => ({ alts: b.alts.map(U.norm), canon: b.alts[0], used: false }));
+    const pool = bl.map(b => ({ alts: b.alts.map(U.fold), canon: b.alts[0], used: false }));
     bl.forEach(b => {
       const a = inst.ans[b.i];
       if (a == null || a === '') { res[b.i].empty = true; return; }
-      const hit = pool.find(p => !p.used && p.alts.includes(U.norm(a)));
+      const hit = pool.find(p => !p.used && p.alts.includes(U.fold(a)));
       if (hit) { hit.used = true; res[b.i].ok = true; res[b.i].correct = hit.canon; }
     });
     const left = pool.filter(p => !p.used);

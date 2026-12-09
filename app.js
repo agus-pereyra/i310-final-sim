@@ -163,7 +163,7 @@ function tick() {
 }
 function backToSetup() {
   clearInterval(S.timer); clearHeld();
-  $('#quiz').hidden = true; $('#quiz').innerHTML = ''; $('#setup').hidden = false;
+  hideSugg(); $('#quiz').hidden = true; $('#quiz').innerHTML = ''; $('#setup').hidden = false;
   renderPlate(); updateStart(); window.scrollTo(0, 0);
 }
 
@@ -211,8 +211,8 @@ function renderEx(inst) {
     body += fillText(inst);
     if (inst.mode === 'drag') body += bankHTML(inst.bank, 'Ayuda memoria', false);
   } else if (inst.type === 'sect') {
-    body += inst.parts.map(p => `<section class="sp" id="ex-${p.uid}">${partHead(p)}${p.intro ? `<div>${p.intro}</div>` : ''}${fillText(p)}</section>`).join('');
-    body += bankHTML(inst.bank, `Ayuda memoria de la unidad ${inst.unit}`, true);
+    body += inst.parts.map(p => `<section class="sp" id="ex-${p.uid}">${partHead(p)}${p.intro ? `<div>${p.intro}</div>` : ''}${fillText(p, true)}</section>`).join('');
+    body += bankHTML(inst.bank, `Ayuda memoria de la unidad ${inst.unit} · podés escribir en los huecos`, true);
   } else if (inst.type === 'multi' || inst.type === 'single') {
     const ty = inst.type === 'multi' ? 'checkbox' : 'radio';
     body += `<div>${inst.prompt}</div><div class="opts">${inst.opts.map((o, i) => `<label class="opt"><input type="${ty}" name="o-${inst.uid}" id="o-${inst.uid}-${i}" value="${i}"><span class="ot">${o.t}</span></label>`).join('')}</div>`;
@@ -224,10 +224,11 @@ function renderEx(inst) {
   return card;
 }
 
-function fillText(inst) {
+function fillText(inst, typed) {
   return `<div class="ftext">${inst.parts.map(p => {
     if (p.blank == null) return p.html;
     const b = inst.blanks[p.blank];
+    if (typed) return `<input class="blank blank-in" type="text" data-u="${inst.uid}" data-b="${b.i}" placeholder="${b.i + 1}" aria-label="Hueco ${b.i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">`;
     if (inst.mode === 'select') return `<select class="sel" data-b="${b.i}" aria-label="Hueco ${b.i + 1}"><option value=""></option>${inst.bank.map(w => `<option>${U.esc(w)}</option>`).join('')}</select>`;
     return `<span class="blank" role="button" tabindex="0" data-u="${inst.uid}" data-b="${b.i}" data-n="${b.i + 1}" aria-label="Hueco ${b.i + 1}"></span>`;
   }).join('')}</div>`;
@@ -242,6 +243,7 @@ const partOf = (owner, uid) => owner.type === 'sect' ? owner.parts.find(p => p.u
 function wireBlanks(card, owner) {
   card.querySelectorAll('.blank').forEach(bl => {
     const part = partOf(owner, bl.dataset.u);
+    if (bl.tagName === 'INPUT') { wireTyped(bl, owner, part); return; }
     const act = () => {
       if (S.submitted) return; const i = +bl.dataset.b;
       if (S.held && S.held.inst === owner) { setBlank(part, i, S.held.word); clearHeld(); }
@@ -269,9 +271,59 @@ function wire(card, inst) {
 function setBlank(inst, i, w) {
   inst.ans[i] = w;
   const el = document.querySelector(`#ex-${inst.uid} .blank[data-b="${i}"]`);
-  if (el) { el.textContent = w ?? ''; el.classList.toggle('filled', w != null); }
+  if (el && el.tagName === 'INPUT') { el.value = w ?? ''; fitInput(el); el.classList.toggle('filled', w != null); }
+  else if (el) { el.textContent = w ?? ''; el.classList.toggle('filled', w != null); }
   progress();
 }
+
+/* Huecos escribibles del simulacro: sugieren las palabras de la ayuda memoria de su unidad. */
+const SG = { box: null, input: null, items: [], on: -1 };
+const fitInput = el => { el.style.width = Math.max(7, el.value.length + 2) + 'ch'; };
+function suggest(input, words) {
+  const q = U.fold(input.value);
+  if (!q) { hideSugg(); return; }
+  const hits = words.map(w => ({ w, f: U.fold(w) })).filter(x => x.f.includes(q) && x.f !== q)
+    .sort((a, b) => (b.f.startsWith(q) - a.f.startsWith(q)) || a.f.length - b.f.length).slice(0, 8);
+  if (!hits.length) { hideSugg(); return; }
+  if (!SG.box) {
+    SG.box = document.createElement('div'); SG.box.className = 'sugg'; SG.box.setAttribute('role', 'listbox'); document.body.appendChild(SG.box);
+    SG.box.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); acceptSugg(+b.dataset.k); });
+  }
+  SG.input = input; SG.items = hits.map(x => x.w); SG.on = 0;
+  SG.box.innerHTML = hits.map((x, k) => { const i = x.f.indexOf(q); return `<button type="button" role="option" tabindex="-1" data-k="${k}">${U.esc(x.w.slice(0, i))}<b>${U.esc(x.w.slice(i, i + q.length))}</b>${U.esc(x.w.slice(i + q.length))}</button>`; }).join('');
+  markSugg(); placeSugg();
+}
+function placeSugg() {
+  if (!SG.box || !SG.input || !SG.items.length) return;
+  const r = SG.input.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  SG.box.style.display = 'block';
+  const h = SG.box.offsetHeight, below = r.bottom + 4 + h <= vh;
+  SG.box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - SG.box.offsetWidth - 8)) + window.scrollX + 'px';
+  SG.box.style.top = (below ? r.bottom + 4 : r.top - h - 4) + window.scrollY + 'px';
+}
+function markSugg() { SG.box.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === SG.on); b.setAttribute('aria-selected', String(k === SG.on)); }); }
+function hideSugg() { if (SG.box) SG.box.style.display = 'none'; SG.input = null; SG.items = []; SG.on = -1; }
+function acceptSugg(k) {
+  const el = SG.input, w = SG.items[k]; if (!el || w == null) return;
+  hideSugg(); el.dispatchEvent(new CustomEvent('pick', { detail: w }));
+}
+function wireTyped(el, owner, part) {
+  const i = +el.dataset.b;
+  const commit = w => { setBlank(part, i, w && w.trim() ? w.trim() : null); };
+  el.addEventListener('input', () => { part.ans[i] = el.value.trim() || null; el.classList.toggle('filled', !!part.ans[i]); fitInput(el); progress(); suggest(el, owner.bank); });
+  el.addEventListener('pick', e => { commit(e.detail); const all = [...el.closest('.ex').querySelectorAll('input.blank-in')]; const nx = all[all.indexOf(el) + 1]; if (nx) nx.focus(); });
+  el.addEventListener('focus', () => { if (S.held && S.held.inst === owner) { commit(S.held.word); clearHeld(); } });
+  el.addEventListener('blur', () => { if (SG.input === el) hideSugg(); });
+  el.addEventListener('keydown', e => {
+    const open = SG.input === el && SG.items.length;
+    if (e.key === 'ArrowDown' && open) { e.preventDefault(); SG.on = (SG.on + 1) % SG.items.length; markSugg(); }
+    else if (e.key === 'ArrowUp' && open) { e.preventDefault(); SG.on = (SG.on - 1 + SG.items.length) % SG.items.length; markSugg(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (open && SG.on >= 0) acceptSugg(SG.on); else { hideSugg(); el.dispatchEvent(new CustomEvent('pick', { detail: el.value })); } }
+    else if (e.key === 'Escape' && open) { e.stopPropagation(); hideSugg(); }
+  });
+}
+window.addEventListener('scroll', placeSugg, { passive: true });
+window.addEventListener('resize', placeSugg);
 function toggleHeld(inst, ch) {
   if (S.submitted) return;
   const same = S.held && S.held.chip === ch; clearHeld(); if (same) return;
@@ -326,7 +378,7 @@ function trySubmit() {
   submit();
 }
 function submit() {
-  clearHeld(); S.submitted = true; clearInterval(S.timer);
+  clearHeld(); hideSugg(); S.submitted = true; clearInterval(S.timer);
   const st = stats();
   S.insts.forEach(i => {
     i.res = grade(i); i.got = i.res.frac * i.pts;

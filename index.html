@@ -244,6 +244,14 @@ td .sel,.frow .sel,.dg .sel{width:auto}
 .pnew{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pnew .inp{font-family:inherit;min-height:44px}
 @media (max-width:600px){.top-r{align-items:flex-start}}
+.blank-in{width:7ch;min-width:7ch;max-width:100%;color:var(--ink);cursor:text;font-family:var(--mono);font-size:15px}
+.blank-in::placeholder{color:var(--muted);font-size:13px}
+.blank-in:focus{outline:none;border-style:solid;border-color:var(--ink);background:var(--card)}
+.sugg{position:absolute;z-index:60;display:none;min-width:12em;max-width:min(92vw,26em);max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--line2);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.sugg button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:5px;padding:7px 10px;min-height:36px;font-family:var(--mono);font-size:14px;cursor:pointer}
+.sugg button b{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.sugg button.on,.sugg button:hover{background:var(--soft)}
+@media (max-width:600px){.blank-in{font-size:16px}}
 .topo-w{overflow-x:auto;margin:10px 0 6px}
 .topo{display:flex;align-items:center;min-width:max-content;padding:6px 2px}
 .tp-n{display:grid;justify-items:center;padding:8px 12px;border-radius:8px;background:var(--jack);color:#fff;font-family:var(--mono);font-size:13px;line-height:1.3}
