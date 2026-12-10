@@ -12,6 +12,7 @@ Práctica y simulacro del final de las clases 5a a 9b, armado a partir de las te
 - **Simulacro de repaso**: el formato del simulacro, pero sólo con los incisos (y ejercicios 8 y 9) que la última vez quedaron por debajo del 60%. Cada unidad conserva su ayuda memoria común y vale la parte proporcional de sus puntos.
 - Cada inciso del simulacro tiene varias variantes: otros textos sobre el mismo tema y consignas con datos aleatorios (tablas de ruteo, fragmentación, subnetting, STP, switching, etc.).
 - Los ejercicios numéricos (subnetting, fragmentación, ruteo, topologías, sockets) cambian de valores cada vez.
+- Cada ejercicio (o unidad, en el simulacro) se puede corregir en el momento con su botón "Corregir": muestra su nota, lo que está bien, los errores y la corrección, y queda bloqueado mientras seguís con el resto.
 
 ## Perfiles
 

@@ -162,7 +162,7 @@ function buildExam(plan) {
 
 function start(reuse) {
   if (!reuse) S.insts = S.mode === 'exam' ? buildExam() : S.mode === 'examrev' ? buildExam(examReviewPlan()) : S.mode === 'review' ? buildReview() : buildFree([...S.sel]);
-  else S.insts.forEach(resetAnswers);
+  else S.insts.forEach(i => { resetAnswers(i); i.checked = false; });
   if (!S.insts.length) return;
   S.submitted = false; clearHeld();
   $('#setup').hidden = true; $('#quiz').hidden = false;
@@ -233,8 +233,10 @@ function renderEx(inst) {
   } else if (inst.type === 'match') {
     body += `<div>${inst.prompt || ''}</div><div class="mtab">${inst.pairs.map((p, i) => `<div class="mrow"><div class="mq">${p.q}</div><select class="sel" id="m-${inst.uid}-${i}" data-m="${i}" aria-label="${U.esc(U.strip(p.q))}"><option value="">Elegir…</option>${inst.options.map(o => `<option>${U.esc(o)}</option>`).join('')}</select></div>`).join('')}</div>`;
   } else body += calcBody(inst, f => fieldHTML(inst, f));
-  card.innerHTML = exHeader(inst, `<span class="pts">${U.pts(inst.pts)} pts</span>`) + `<div class="ex-b">${body}</div>`;
+  card.innerHTML = exHeader(inst, `<span class="pts">${U.pts(inst.pts)} pts</span>`) + `<div class="ex-b">${body}</div>`
+    + `<div class="ck-bar"><button class="btn ghost" type="button">Corregir este ${inst.type === 'sect' || inst.unit ? 'bloque' : 'ejercicio'}</button><span class="fine">Te muestra la nota y los errores ahora; después no se pueden cambiar sus respuestas.</span></div>`;
   wire(card, inst);
+  card.querySelector('.ck-bar button').onclick = e => checkOne(inst, e.currentTarget);
   return card;
 }
 
@@ -374,11 +376,42 @@ function drag(e, inst, ch) {
 function progress() {
   let a = 0, t = 0;
   S.insts.forEach(i => {
+    if (i.checked) return;
     const [x, y] = answered(i); a += x; t += y;
     const l = document.getElementById('ql-' + i.uid);
     if (l && !S.submitted) l.className = 'ql' + (x === y ? ' done' : x ? ' half' : '');
   });
+  const btn = $('#submitBtn');
+  if (btn) btn.textContent = S.insts.every(i => i.checked) ? 'Ver la nota final' : S.insts.some(i => i.checked) ? 'Entregar y corregir lo que falta' : 'Entregar y corregir';
   return t - a;
+}
+function record(insts) {
+  const st = stats();
+  insts.forEach(i => leaves(i).forEach(p => {
+    const o = st[p.item.id] || { n: 0, best: 0 }, f = p.res.frac;
+    st[p.item.id] = { n: o.n + 1, last: Math.round(f * 1000) / 1000, best: Math.max(o.best, f) };
+  }));
+  LS.set(K.stats, st);
+}
+/* Corrección de un solo bloque: queda fijo con su nota y el resto del simulacro sigue abierto. */
+function checkOne(inst, btn) {
+  if (S.submitted || inst.checked) return;
+  const [x, y] = answered(inst);
+  if (x < y && !btn.classList.contains('arm')) {
+    btn.classList.add('arm');
+    btn.textContent = `${y - x === 1 ? 'Falta 1 respuesta' : `Faltan ${y - x} respuestas`}: ¿corregir igual?`;
+    return;
+  }
+  if (S.held && S.held.inst === inst) clearHeld();
+  hideSugg();
+  inst.res = grade(inst); inst.got = inst.res.frac * inst.pts; inst.checked = true;
+  record([inst]);
+  const card = renderReview(inst);
+  card.classList.add('checked');
+  document.getElementById('ex-' + inst.uid).replaceWith(card);
+  const l = document.getElementById('ql-' + inst.uid); if (l) l.className = 'ql ' + lvl(inst.res.frac);
+  progress();
+  card.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function trySubmit() {
   const missing = progress(); const zone = $('#submitZone');
@@ -393,15 +426,9 @@ function trySubmit() {
 }
 function submit() {
   clearHeld(); hideSugg(); S.submitted = true; clearInterval(S.timer);
-  const st = stats();
-  S.insts.forEach(i => {
-    i.res = grade(i); i.got = i.res.frac * i.pts;
-    leaves(i).forEach(p => {
-      const o = st[p.item.id] || { n: 0, best: 0 }, f = p.res.frac;
-      st[p.item.id] = { n: o.n + 1, last: Math.round(f * 1000) / 1000, best: Math.max(o.best, f) };
-    });
-  });
-  LS.set(K.stats, st);
+  const open = S.insts.filter(i => !i.checked);
+  open.forEach(i => { i.res = grade(i); i.got = i.res.frac * i.pts; });
+  record(open);
   const list = $('#exList'); list.innerHTML = ''; list.classList.add('rv');
   S.insts.forEach(i => list.appendChild(renderReview(i)));
   S.insts.forEach(i => { const l = document.getElementById('ql-' + i.uid); if (l) l.className = 'ql ' + lvl(i.res.frac); });
@@ -451,9 +478,31 @@ function fbBlock(inst, fixes) {
   if (inst.exp) h += inst.res.frac >= 0.999 ? `<details><summary>Ver explicación</summary><div>${inst.exp}</div></details>` : `<h4>Para repasar</h4><div>${inst.exp}</div>`;
   return h ? `<div class="fb">${h}</div>` : '';
 }
+function tally(inst) {
+  const t = { ok: 0, bad: 0, empty: 0, hits: [] };
+  const add = (d, v) => { if (d.ok) { t.ok++; if (v != null && v !== '') t.hits.push(String(v)); } else if (d.empty) t.empty++; else t.bad++; };
+  if (inst.type === 'sect') inst.parts.forEach(p => { const s = tally(p); t.ok += s.ok; t.bad += s.bad; t.empty += s.empty; t.hits.push(...s.hits); });
+  else if (inst.type === 'fill') inst.res.detail.forEach((d, i) => add(d, inst.ans[i]));
+  else if (inst.type === 'match') inst.res.detail.forEach((d, i) => add(d, inst.ans[i]));
+  else if (inst.type === 'calc') inst.res.detail.forEach((d, k) => add(d, inst.ans[inst.fields[k].key]));
+  else if (inst.type === 'single') { const o = inst.opts[inst.ans]; if (!o) t.empty++; else if (o.ok) t.ok++; else t.bad++; }
+  else inst.opts.forEach((o, i) => {
+    const pk = inst.ans.has(i);
+    if (pk && o.ok) { t.ok++; t.hits.push(U.strip(o.t)); } else if (pk) t.bad++; else if (o.ok) t.empty++;
+  });
+  return t;
+}
+function sumHTML(inst) {
+  const t = tally(inst), f = inst.res.frac, cnt = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const parts = [`<span class="cs-ok">${cnt(t.ok, 'bien', 'bien')}</span>`];
+  if (t.bad) parts.push(`<span class="cs-bad">${cnt(t.bad, 'error', 'errores')}</span>`);
+  if (t.empty) parts.push(`<span class="cs-mid">${inst.type === 'multi' ? cnt(t.empty, 'correcta sin marcar', 'correctas sin marcar') : cnt(t.empty, 'sin responder', 'sin responder')}</span>`);
+  const hits = t.hits.length && inst.type !== 'single' ? `<p class="cs-hits"><b>Bien:</b> ${[...new Set(t.hits)].map(h => `<span class="chip ok">${U.esc(h)}</span>`).join(' ')}</p>` : '';
+  return `<div class="ck-sum ${lvl(f)}"><div class="cs-n">${(Math.round(f * 100) / 10).toFixed(1).replace('.', ',')}</div><div class="cs-t"><b>Nota del ${inst.type === 'sect' || inst.unit ? 'bloque' : 'ejercicio'}</b> · ${U.pts(inst.got)} de ${U.pts(inst.pts)} pts<div class="cs-c">${parts.join(' · ')}</div></div>${hits}</div>`;
+}
 function renderReview(inst) {
   const card = document.createElement('article'); card.className = 'ex'; card.id = 'ex-' + inst.uid;
-  const r = inst.res; let body = inst.intro ? `<div>${inst.intro}</div>` : ''; const fixes = [];
+  const r = inst.res; let body = sumHTML(inst) + (inst.intro ? `<div>${inst.intro}</div>` : ''); const fixes = [];
   if (inst.type === 'fill') {
     body += fillReview(inst, fixes, '');
     if (inst.mode === 'drag') body += stillBank(inst.bank, 'Ayuda memoria', `${r.okn} de ${r.n} huecos correctos`);
