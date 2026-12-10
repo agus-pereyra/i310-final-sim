@@ -98,6 +98,8 @@ function parseFill(text) {
   return { parts, blanks };
 }
 
+/* Clave para no repetir palabras en la ayuda memoria: un símbolo de una letra distingue mayúsculas (H función de hash, h hash). */
+const bkey = w => { const t = String(w ?? '').trim(); return t.length === 1 ? t : U.norm(t); };
 function instantiate(item) {
   let src = item;
   if (item.type === 'gen') src = Object.assign({}, item.make(), { id: item.id, topic: item.topic });
@@ -108,8 +110,8 @@ function instantiate(item) {
     const pf = parseFill(src.text);
     inst.parts = pf.parts; inst.blanks = pf.blanks;
     const seen = new Map();
-    for (const b of pf.blanks) { const k = U.norm(b.alts[0]); if (!seen.has(k)) seen.set(k, b.alts[0]); }
-    for (const d of (src.d || [])) { const k = U.norm(d); if (!seen.has(k)) seen.set(k, d); }
+    for (const b of pf.blanks) { const k = bkey(b.alts[0]); if (!seen.has(k)) seen.set(k, b.alts[0]); }
+    for (const d of (src.d || [])) { const k = bkey(d); if (!seen.has(k)) seen.set(k, d); }
     inst.bank = [...seen.values()].sort(U.cmp);
     inst.mode = src.mode || 'drag';
     inst.instr = src.instr || (inst.mode === 'drag'
@@ -247,15 +249,15 @@ function unitPool(u) {
   if (unitPools[u]) return unitPools[u];
   const tids = new Set(TOPICS.filter(t => t.unit === u).map(t => t.id));
   const seen = new Map();
-  BANK.filter(b => b.final && tids.has(b.topic)).forEach(b => fillWords(b).forEach(w => { const k = U.norm(w); if (!seen.has(k)) seen.set(k, w); }));
-  (UNIT_EXTRA[u] || []).forEach(w => { const k = U.norm(w); if (!seen.has(k)) seen.set(k, w); });
+  BANK.filter(b => b.final && tids.has(b.topic)).forEach(b => fillWords(b).forEach(w => { const k = bkey(w); if (!seen.has(k)) seen.set(k, w); }));
+  (UNIT_EXTRA[u] || []).forEach(w => { const k = bkey(w); if (!seen.has(k)) seen.set(k, w); });
   return (unitPools[u] = [...seen.values()]);
 }
 function bankFrom(words, pool, extraMin, ratio) {
-  const seen = new Map(); const put = w => { const k = U.norm(w); if (!seen.has(k)) seen.set(k, w); };
+  const seen = new Map(); const put = w => { const k = bkey(w); if (!seen.has(k)) seen.set(k, w); };
   words.forEach(put);
   const n = seen.size;
-  U.shuffle(pool.filter(w => !seen.has(U.norm(w)))).slice(0, Math.max(extraMin, Math.round(n * ratio))).forEach(put);
+  U.shuffle(pool.filter(w => !seen.has(bkey(w)))).slice(0, Math.max(extraMin, Math.round(n * ratio))).forEach(put);
   return [...seen.values()].sort(U.cmp);
 }
 function widenBank(inst, u) {

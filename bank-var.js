@@ -283,11 +283,20 @@ add('crypto', [
     ['lento', 'asimétrico', 'origen', 'fija', 'larga', 'integridad', 'hash', 'C(M)'], 'Se combina la velocidad del cifrador simétrico con la facilidad de distribución de claves del asimétrico.', FXI()),
   FILL('fx-fd-q', 'Propiedades de la firma digital', `La firma digital garantiza la {{integridad^p}} del mensaje, la {{autenticación^p}} del firmante y el {{no repudio^p}}, pero no la {{privacidad}}: el mensaje viaja en claro junto con la firma.<br>Se firma el {{hash}} del mensaje y no el mensaje completo porque el cifrador asimétrico es {{lento}} y el hash tiene un tamaño {{fijo}} y corto.<br>Si un atacante modifica el mensaje en el camino, el hash que calcula el receptor no coincide con el que obtiene al descifrar la firma: h ≠ {{h´}}. Y el atacante no puede generar una firma nueva, porque no tiene la clave {{secreta}} del firmante.<br>Para estar seguro de que la clave {{pública}} con la que verifica pertenece realmente al firmante, el receptor la obtiene de un {{certificado}} X.509 firmado por una {{Autoridad Certificante}}.`,
     ['rápido', 'variable', 'Kses', 'simétrico', 'sobre digital', 'DNS', 'compresión'], '', FXI()),
-  FILL('fx-sf-dg', 'Firma digital y sobre digital combinados (diagrama)', `<p>Indique esquemáticamente qué hace el <b>origen</b> para enviar un mensaje <b>firmado</b> y <b>privado</b>: primero lo firma y luego lo mete en un sobre digital.</p>${FX_DGK}<p class="fine">H: función de hash · h: hash de M · FD: firma digital · Kses: clave de sesión.</p>` +
-    DG.wrap('Firma', DG.row(DG.v('{{M}}'), DG.a, DG.op('{{H}}'), DG.a, DG.v('{{h}}'), DG.a, DG.op('{{Ea}}', '{{Ksecsrc::Se firma con la clave secreta del origen}}'), DG.a, DG.v('{{FD}}'))) +
-    DG.wrap('Sobre digital', DG.row(DG.doc('M', 'FD'), DG.a, DG.op('{{Es}}', '{{Kses::El mensaje firmado se cifra con una clave de sesión aleatoria}}'), DG.a, DG.v('C')),
-      DG.row(DG.v('{{Kses}}'), DG.a, DG.op('{{Ea}}', '{{Kpubdst::La clave de sesión se cifra con la clave pública del destinatario}}'), DG.a, DG.v('C(Kses)'))),
-    ['Kpubsrc', 'Ksecdst', 'Ds', 'Da', 'h´', 'K'], 'El destinatario abre el sobre con Ksecdst (obtiene Kses y con ella M y FD) y verifica la firma con Kpubsrc. Se obtienen privacidad, integridad, autenticación y no repudio.', FX({ instr: FX_DG })),
+  FILL('fx-sf-dg', 'Firma digital y sobre digital combinados (diagrama)', `<p>Indique esquemáticamente cómo se envía un mensaje <b>firmado</b> y <b>privado</b>: el origen lo firma y mete el mensaje firmado en un sobre digital; el destino abre el sobre y verifica la firma.</p>${FX_DGK}<p class="fine">H: función de hash · h: hash de M · h´: hash que se obtiene al descifrar la firma · FD: firma digital · Kses: clave de sesión aleatoria · C(M, FD): mensaje firmado cifrado · C(Kses): clave de sesión cifrada.</p>` +
+    DG.wrap('Origen · 1) Firma el mensaje',
+      DG.row(DG.v('{{M}}'), DG.a, DG.op('{{H::Primero se calcula el hash del mensaje}}'), DG.a, DG.v('{{h}}'), DG.a, DG.op('{{Ea}}', '{{Ksecsrc::Se firma con la clave secreta del origen: sólo él pudo generar la firma}}'), DG.a, DG.v('{{FD}}'), DG.a, DG.doc('M', 'FD'))) +
+    DG.wrap('Origen · 2) Mete el mensaje firmado en un sobre digital',
+      DG.row(DG.doc('M', 'FD'), DG.a, DG.op('{{Es::El mensaje firmado se cifra con el simétrico, que es rápido}}', '{{Kses::Se usa una clave de sesión aleatoria}}'), DG.a, DG.v('C(M, FD)')),
+      DG.row(DG.v('{{Kses}}'), DG.a, DG.op('{{Ea}}', '{{Kpubdst::La clave de sesión se cifra con la clave pública del destinatario}}'), DG.a, DG.v('C(Kses)')),
+      DG.row(DG.v('Se envía'), DG.a, DG.doc('C(M, FD)', 'C(Kses)'))) +
+    DG.wrap('Destino · 3) Abre el sobre',
+      DG.row(DG.v('C(Kses)'), DG.a, DG.op('{{Da}}', '{{Ksecdst::Sólo el destinatario tiene su clave secreta para recuperar Kses}}'), DG.a, DG.v('{{Kses}}')),
+      DG.row(DG.v('C(M, FD)'), DG.a, DG.op('{{Ds}}', '{{Kses}}'), DG.a, DG.doc('M', 'FD'))) +
+    DG.wrap('Destino · 4) Verifica la firma',
+      DG.row(DG.v('FD'), DG.a, DG.op('{{Da}}', '{{Kpubsrc::La firma se verifica con la clave pública del origen}}'), DG.a, DG.v('{{h´}}')),
+      DG.row(DG.v('M'), DG.a, DG.op('{{H}}'), DG.a, DG.v('{{h::El destino recalcula el hash del mensaje recibido}}'), DG.a, DG.v('¿h´ = h?'))),
+    ['K', 'C(M)', 'Es', 'Ds'], 'Origen: h = H(M), FD = Ea(h) con Ksecsrc; luego M y FD se cifran con Es y una Kses aleatoria, y Kses se cifra con Ea y Kpubdst. Destino: recupera Kses con Da y Ksecdst, descifra M y FD con Ds y Kses, obtiene h´ = Da(FD) con Kpubsrc y lo compara con h = H(M). Se obtienen privacidad, integridad, autenticación y no repudio.', FX({ instr: FX_DG })),
   FILL('fx-cr-tabla', 'Qué garantiza cada mecanismo (tabla)', `<p>Complete la tabla indicando qué propiedades de seguridad garantiza cada mecanismo:</p>${tab(['', 'Privacidad', 'Integridad', 'Autenticación', 'No repudio'], [
       ['Sobre digital', '{{si|sí}}', '{{no}}', '{{no}}', '{{no}}'],
       ['Firma digital', '{{no}}', '{{si|sí}}', '{{si|sí}}', '{{si|sí}}'],

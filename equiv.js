@@ -320,4 +320,8 @@ EQUIV.forEach((g, i) => {
   const ks = g.map(eqRaw), hit = ks.map(k => EQ_IDX.get(k)).find(v => v != null), id = hit ?? i;
   ks.forEach(k => { if (!EQ_IDX.has(k)) EQ_IDX.set(k, id); });
 });
-function ansKey(s) { const k = eqRaw(s); return EQ_IDX.has(k) ? '#' + EQ_IDX.get(k) : k; }
+function ansKey(s) {
+  const t = String(s ?? '').trim();
+  // H (función de hash) y h (hash de M) son símbolos distintos en los diagramas de seguridad
+  if (t === 'H' || t === 'h') return '=' + t;
+  const k = eqRaw(s); return EQ_IDX.has(k) ? '#' + EQ_IDX.get(k) : k; }
